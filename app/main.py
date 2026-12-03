@@ -11491,6 +11491,13 @@ LOG_SUBCATEGORIES = {
 
 LOG_CATEGORIES = NATIVE_LOG_CATEGORIES + BOT_EVENT_CATEGORIES
 
+# Was sich einem eigenen Kanal zuordnen lässt: die Arten und die einzelnen
+# Ereignisse darunter. Dieselben Schlüssel, mit denen die Weiche in
+# cogs/log_utils.py vergleicht - eine zweite Schreibweise wäre eine Zuordnung,
+# die beim Speichern durchgeht und nie etwas trifft.
+LOG_ROUTE_KEYS = set(LOG_CATEGORIES) | {
+    f"{cat}.{sub}" for cat, subs in LOG_SUBCATEGORIES.items() for sub in subs}
+
 
 @web.get("/servers/{guild_id}/log", response_class=HTMLResponse)
 async def server_log_page(request: Request, guild_id: str, success: str = "", error: str = "",
@@ -11532,6 +11539,25 @@ async def server_log_page(request: Request, guild_id: str, success: str = "", er
 
     channels = [{"id": str(c.id), "name": c.name} for c in guild.text_channels]
     log_channel = await get_guild_config(int(guild_id), "log_channel") or ""
+    # Eigene Kanäle: welche Ereignisse in welchen Kanal gehen. Was keiner
+    # Zuordnung entspricht, bleibt beim Standardkanal oben - siehe
+    # cogs/log_utils.py. Zuordnungen auf inzwischen gelöschte Kanäle fliegen
+    # hier aus der Anzeige: ein Kästchen, das auf nichts zeigt, ist nur eine
+    # Falle beim nächsten Speichern.
+    from cogs.log_utils import log_routen
+    log_routes = [r for r in await log_routen(int(guild_id))
+                  if r["kanal"] in {c["id"] for c in channels}]
+    # Die Chips einer Zeile: Art und die Einzelereignisse darunter, schon mit
+    # Beschriftung. Hier und nicht in der Vorlage, weil Jinja keine
+    # Listen-Ausdrücke kennt und ein zusammengestückeltes JSON im HTML genau
+    # die Sorte Falle ist, die bei einem Namen mit Anführungszeichen auffällt.
+    _tr = get_tr(request.session.get("lang", "de"))
+    log_route_arten = [{
+        "k": cat,
+        "n": _tr.get(f"log_category_{cat}", cat),
+        "subs": [{"k": f"{cat}.{sub}", "n": _tr.get(f"log_sub_{cat}_{sub}", sub)}
+                 for sub in LOG_SUBCATEGORIES.get(cat, ())],
+    } for cat in LOG_CATEGORIES]
     _log_disabled = {
         x.strip() for x in
         (await get_guild_config(int(guild_id), "log_events_disabled") or "").split(",") if x.strip()
@@ -11562,6 +11588,7 @@ async def server_log_page(request: Request, guild_id: str, success: str = "", er
         "active": f"server_{guild_id}",
         "guild_id": guild_id, "guild_name": guild.name,
         "channels": channels, "log_channel": log_channel,
+        "log_routes": log_routes, "log_route_arten": log_route_arten,
         "native_log_categories": NATIVE_LOG_CATEGORIES,
         "log_subcategories": LOG_SUBCATEGORIES,
         "enabled_native_categories": [c for c in NATIVE_LOG_CATEGORIES if c not in _log_disabled],
@@ -11598,6 +11625,13 @@ async def server_log_save(request: Request, guild_id: str):
     if log_channel and log_channel not in valid_channel_ids:
         return RedirectResponse(f"/servers/{guild_id}/log?error=Ungültiger+Log-Kanal", status_code=302)
     exclude_channels = ",".join(c for c in form.getlist("log_exclude_channels") if c in valid_channel_ids)
+    # Eigene Kanäle: je Zeile ein Kanal und die Kategorien dazu, paarweise in
+    # Zeilenreihenfolge. Zusammengebaut wird der Wert in cogs/log_utils.py -
+    # dort liegt auch die Gegenseite, die ihn wieder liest.
+    from cogs.log_utils import routen_aus_formular
+    routes_value = routen_aus_formular(
+        form.getlist("route_kanal"), form.getlist("route_kat"),
+        valid_channel_ids, LOG_ROUTE_KEYS)
     bot_events = ",".join(c for c in form.getlist("log_bot_events") if c in BOT_EVENT_CATEGORIES)
     # Stored as what is switched OFF, not what is on: an empty value then still means "all
     # nine native event types", which is what every server that never opened this setting has.
@@ -11616,6 +11650,7 @@ async def server_log_save(request: Request, guild_id: str):
 
     from database import set_guild_config
     await set_guild_config(int(guild_id), "log_channel", log_channel)
+    await set_guild_config(int(guild_id), "log_routes", routes_value)
     await set_guild_config(int(guild_id), "log_exclude_channels", exclude_channels)
     await set_guild_config(int(guild_id), "log_bot_events", bot_events)
     await set_guild_config(int(guild_id), "log_events_disabled", events_disabled)

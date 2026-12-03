@@ -27,6 +27,21 @@
   .log-time { color:var(--muted); font-size:0.72rem; white-space:nowrap; margin-top:0.15rem; }
   .empty { text-align:center; padding:3rem 1rem; color:var(--muted); font-size:0.9rem; }
 
+  /* Eigene Log-Kanäle: eine Zeile je Kanal, darunter die Ereignisse als Chips.
+     Ein angeklickter Chip ist in der Akzentfarbe gefüllt - dasselbe Muster wie
+     die Rollenauswahl bei den Kooperationen. */
+  .route-zeile { border:1px solid var(--border); border-radius:0.6rem; padding:0.6rem 0.75rem; margin-bottom:0.5rem; background:var(--bg); }
+  .route-kopf { display:flex; align-items:center; gap:0.5rem; }
+  .route-kopf select { margin:0; flex:1; max-width:17rem; }
+  .route-weg { background:none; border:1px solid var(--border); color:var(--muted); border-radius:0.4rem; cursor:pointer; padding:0.25rem 0.5rem; font-size:0.8rem; }
+  .route-weg:hover { color:#ef4444; border-color:#ef4444; }
+  .route-chips { display:flex; flex-wrap:wrap; gap:0.3rem; margin-top:0.5rem; }
+  .route-chip { border:1px solid var(--border); border-radius:999px; padding:0.15rem 0.6rem; font-size:0.75rem; cursor:pointer; background:var(--surface); color:var(--muted); user-select:none; }
+  .route-chip.an { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .route-chip.sub { font-size:0.7rem; opacity:0.85; }
+  .route-subs { margin-top:0.35rem; }
+  .route-subs > summary { cursor:pointer; color:var(--muted); font-size:0.72rem; }
+
   /* Color bars per icon */
   .bar-green  { background:#22c55e; }
   .bar-red    { background:#ef4444; }
@@ -87,6 +102,19 @@
           {% endfor %}
         </select>
       </div>
+    </div>
+    {# Eigene Kanäle: je Zeile ein Kanal und die Ereignisse, die dorthin
+       gehen. Chips statt einer Kästchen-Tabelle - bei 17 Arten plus
+       Einzelereignissen je Zeile wäre die Tabelle breiter als die Seite.
+       Kanal und Kategorien gehen paarweise ans Formular (route_kanal /
+       route_kat, in Zeilenreihenfolge), damit das Löschen einer Zeile keine
+       Lücke in durchnummerierten Feldnamen hinterlässt. #}
+    <div style="margin-bottom:1rem;">
+      <label style="margin-bottom:0.15rem;">{{ tr.log_routes_title }}</label>
+      <div style="color:var(--muted);font-size:0.72rem;margin-bottom:0.5rem;">{{ tr.log_routes_hint }}</div>
+      <div id="log-routes"></div>
+      <button type="button" class="btn btn-secondary" onclick="routeHinzufuegen()"
+              style="padding:0.3rem 0.7rem;font-size:0.8rem;">＋ {{ tr.log_routes_add }}</button>
     </div>
     <div style="margin-bottom:1rem;">
       <label style="margin-bottom:0.15rem;">{{ tr.log_events_title }}</label>
@@ -175,7 +203,107 @@
   {% endif %}
 </div>
 
+<script type="application/json" id="route-daten">
+{{ {"kanaele": channels, "arten": log_route_arten, "routen": log_routes,
+    "texte": {"entfernen": tr.log_routes_remove, "einzeln": tr.log_routes_subs}} | tojson }}
+</script>
 <script>
+/* Eigene Log-Kanäle. Jede Zeile schickt zwei Felder: route_kanal (Auswahl) und
+   route_kat (ein verstecktes Feld mit den angeklickten Kategorien, durch Komma
+   getrennt). Beide Listen kommen in Zeilenreihenfolge beim Server an und werden
+   dort paarweise gelesen - keine Nummern in den Feldnamen, die beim Löschen
+   einer Zeile Lücken bekämen.
+
+   Ohne Javascript bleibt der Abschnitt leer: der Standardkanal darüber ist ein
+   normales Auswahlfeld und tut weiter, was er immer getan hat. */
+const ROUTE_DATEN = JSON.parse(document.getElementById('route-daten').textContent);
+const ROUTE_TEXTE = ROUTE_DATEN.texte || { entfernen: 'Entfernen', einzeln: 'Einzelne Ereignisse' };
+
+function routeKanalFeld(gewaehlt) {
+  const s = document.createElement('select');
+  s.name = 'route_kanal';
+  for (const c of ROUTE_DATEN.kanaele) {
+    const o = document.createElement('option');
+    o.value = c.id;
+    o.textContent = '#' + c.name;
+    if (c.id === gewaehlt) o.selected = true;
+    s.append(o);
+  }
+  return s;
+}
+
+function routeZeile(kanal, kategorien) {
+  const gewaehlt = new Set(kategorien || []);
+  const zeile = document.createElement('div');
+  zeile.className = 'route-zeile';
+
+  const kopf = document.createElement('div');
+  kopf.className = 'route-kopf';
+  kopf.append(routeKanalFeld(kanal));
+  const weg = document.createElement('button');
+  weg.type = 'button';
+  weg.className = 'route-weg';
+  weg.textContent = '🗑';
+  weg.title = ROUTE_TEXTE.entfernen;
+  weg.addEventListener('click', () => zeile.remove());
+  kopf.append(weg);
+  zeile.append(kopf);
+
+  const feld = document.createElement('input');
+  feld.type = 'hidden';
+  feld.name = 'route_kat';
+  const schreiben = () => { feld.value = Array.from(gewaehlt).join(','); };
+  schreiben();
+  zeile.append(feld);
+
+  const chip = (eintrag, klein) => {
+    const c = document.createElement('span');
+    c.className = 'route-chip' + (klein ? ' sub' : '') + (gewaehlt.has(eintrag.k) ? ' an' : '');
+    c.textContent = eintrag.n;
+    c.dataset.k = eintrag.k;
+    c.addEventListener('click', () => {
+      if (gewaehlt.has(eintrag.k)) gewaehlt.delete(eintrag.k);
+      else gewaehlt.add(eintrag.k);
+      c.classList.toggle('an');
+      schreiben();
+    });
+    return c;
+  };
+
+  const chips = document.createElement('div');
+  chips.className = 'route-chips';
+  const subs = document.createElement('div');
+  subs.className = 'route-chips';
+  let hatSubs = false;
+  for (const art of ROUTE_DATEN.arten) {
+    chips.append(chip(art, false));
+    for (const s of art.subs || []) {
+      subs.append(chip(s, true));
+      hatSubs = true;
+    }
+  }
+  zeile.append(chips);
+  if (hatSubs) {
+    // Die Einzelereignisse zugeklappt: 30 Chips in einer Zeile sind eine Wand,
+    // und meistens meint man die ganze Art.
+    const auf = document.createElement('details');
+    auf.className = 'route-subs';
+    const titel = document.createElement('summary');
+    titel.textContent = ROUTE_TEXTE.einzeln;
+    auf.append(titel, subs);
+    zeile.append(auf);
+  }
+  return zeile;
+}
+
+function routeHinzufuegen(kanal, kategorien) {
+  const wohin = document.getElementById('log-routes');
+  if (!ROUTE_DATEN.kanaele.length) return;
+  wohin.append(routeZeile(kanal || ROUTE_DATEN.kanaele[0].id, kategorien || []));
+}
+
+for (const r of ROUTE_DATEN.routen || []) routeHinzufuegen(r.kanal, r.kategorien);
+
 function toggleLogInfo() {
   const box = document.getElementById('log-info-box');
   box.style.display = box.style.display === 'none' ? '' : 'none';
