@@ -2231,7 +2231,8 @@ Das Dashboard soll im offenen Internet stehen können, deshalb ist einiges bewus
 
 Unter **Server → Log** konfigurierbar:
 
-- **Log-Kanal** — Discord-Kanal für die Ereignis-Meldungen
+- **Standard-Log-Kanal** — Discord-Kanal für die Ereignis-Meldungen
+- **Eigene Kanäle** — bestimmte Ereignisse in bestimmte Kanäle: Kanal wählen (`＋`), dann anklicken, was dorthin soll. Was einem eigenen Kanal zugeordnet ist, erscheint **nicht** mehr im Standard-Kanal — der bekommt alles Übrige. Dasselbe Ereignis darf in mehreren Kanälen stehen, dann kommt es auch in beide. Zuordnen lassen sich Kategorien (`voice`) und einzelne Ereignisse darunter (`voice.join`).
 - **Kanäle ausschließen** — Kanäle, deren Nachrichten NICHT geloggt werden (z.B. Spam-Kanal)
 
 Die 9 nativen Kategorien unten laufen immer mit. Jeder Dashboard-Nutzer kann sich zusätzlich einen **persönlichen Anzeige-Filter** setzen (welche Kategorien er selbst in der Dashboard-Log-Ansicht sieht — der konfigurierte Log-Kanal bekommt unabhängig vom persönlichen Filter immer jedes native Ereignis):

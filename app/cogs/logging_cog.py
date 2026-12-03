@@ -7,6 +7,9 @@ import datetime
 import discord
 from discord.ext import commands
 from database import get_guild_config, db_exec, bot_lang
+# Wohin ein Log geht, entscheidet log_utils - dieselbe Weiche wie für die
+# Bot-Aktionen. Ein reines Hilfsmodul, kein Cog: siehe dessen Kopftext.
+from cogs.log_utils import log_senden
 
 
 # Die Ereignistexte auf Englisch, nachgeschlagen ueber den deutschen Wortlaut.
@@ -139,18 +142,11 @@ class Logging(commands.Cog):
         except Exception as e:
             print(f"[logging_cog] server_logs insert failed for guild {guild_id} ({title!r}): {e!r}")
 
-        channel_id = await get_guild_config(guild_id, "log_channel")
-        if not channel_id:
-            return
-        try:
-            channel = self.bot.get_channel(int(channel_id))
-        except (ValueError, TypeError):
-            channel = None
-        if channel:
-            try:
-                await channel.send(embed=embed)
-            except Exception as e:
-                print(f"[logging_cog] failed to send log embed to channel {channel_id}: {e!r}")
+        # Welche Kanäle dieses Ereignis bekommen, steht in cogs/log_utils.py -
+        # dieselbe Weiche wie für die Bot-Aktionen. Zwei Stellen, die
+        # entscheiden, wohin ein Log geht, wären zwei, die auseinanderlaufen.
+        await log_senden(self.bot, guild_id, embed, category=category, sub=sub,
+                         woher="logging_cog")
 
     async def _find_deleter(self, guild: discord.Guild, channel_id: int, author_id: int):
         """Checks audit log to find who deleted the message (None if self-deleted)."""

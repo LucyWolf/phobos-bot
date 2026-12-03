@@ -14,6 +14,26 @@ Was davor war, steht in der Commit-Geschichte: `git log --oneline` oder auf GitH
 
 ---
 
+## 1.19.64 — `beta` — 03.12.2026
+
+**Server-Log: mehrere Kanäle, jeder mit seinen eigenen Ereignissen**
+Bisher gab es genau einen Log-Kanal, und dort landete alles — Beitritte neben Voice-Wechseln
+neben Warnungen. Unter **Server → Log** gibt es jetzt einen Abschnitt „Eigene Kanäle": mit `＋`
+eine Zeile anlegen, Kanal wählen, und per Chip anklicken, was dorthin soll. Zuordnen lassen
+sich die Kategorien (`voice`) und die Einzelereignisse darunter (`voice.join`, zugeklappt);
+eine Art deckt ihre Einzelereignisse mit ab.
+
+Was einem eigenen Kanal zugeordnet ist, steht **nicht** mehr im Standard-Kanal — sonst wäre
+die Zuordnung nur eine Kopie und der Standard-Kanal weiter die Wand aus allem, die man
+aufteilen wollte. Alles ohne Zuordnung bleibt dort, und ohne eine einzige Zuordnung ändert
+sich nichts: eine bestehende Installation loggt weiter genau wie vorher.
+
+Dasselbe Ereignis darf in mehreren Kanälen stehen (etwa Warnungen in `#mod-log` **und**
+`#alarm`), dann geht es in beide. Ein Kanal, in dem der Bot nicht schreiben darf oder der
+gelöscht wurde, hält die anderen nicht auf. Die Weiche steht an einer Stelle
+(`cogs/log_utils.py`) und gilt für die Discord-Ereignisse und die Bot-Aktionen gleich —
+zwei Stellen, die entscheiden, wohin ein Log geht, wären zwei, die auseinanderlaufen.
+
 ## 1.19.63 — `beta` — 25.11.2026
 
 **Login-Warnung per Mail nennt jetzt die Webseite**
