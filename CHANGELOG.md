@@ -14,6 +14,17 @@ Was davor war, steht in der Commit-Geschichte: `git log --oneline` oder auf GitH
 
 ---
 
+## 1.19.65 — `beta` — 05.12.2026
+
+**Plugin-Reiter: Info-, Warn- und Debug-Knopf oben, wie bei den anderen Funktionen**
+Der Plugin-Reiter eines Servers hatte oben keine Icons. Jetzt die drei gewohnten:
+- **ℹ Info** — erklärt kurz, wie ein Plugin aufgebaut ist, zeigt ein Beispiel-JSON zum Abschreiben
+  und verlinkt die komplette Vorlage (Test-Plugin auf GitHub).
+- **⚠ Warnung** — der übliche „noch nicht ausführlich getestet"-Hinweis (das Plugin-System ist jung).
+- **🐞 Debug** — klappt auf, was das gewählte Plugin technisch tut: was es anlegt, was es liest, die
+  gesetzten Werte und was auf diesem Server wirklich erzeugt wurde (inkl. „fehlt"-Hinweis).
+- README: im Plugin-Abschnitt jetzt auch der Link zum Test-Plugin zum direkten Ausprobieren.
+
 ## 1.19.64 — `beta` — 03.12.2026
 
 **Server-Log: mehrere Kanäle, jeder mit seinen eigenen Ereignissen**

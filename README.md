@@ -486,7 +486,7 @@ created — commands, a ticket panel with its categories, level rewards, auto-mo
 and the bot creates it. You can export it, hand it to someone else, and they can apply it to
 their own server.
 
-> 📂 **Ready-made examples to copy:** [`tools/plugin-beispiele/`](tools/plugin-beispiele/) — upload one and it runs. Each carries a data-point section and a note on checking it in the 🐞 console.
+> 📂 **Ready-made examples to copy:** [`tools/plugin-beispiele/`](tools/plugin-beispiele/) — upload one and it runs. Each carries a data-point section and a note on checking it in the 🐞 console. There is also a live [**test plugin**](https://github.com/LucyWolf/phobos-test-plugin) you can import straight from its link to try the whole flow.
 
 **A plugin executes no code.** That is deliberate and not a temporary limitation: a Python
 plugin would run in the same process as the bot, with access to the bot token, the whole
@@ -1737,7 +1737,7 @@ was angelegt werden soll — Befehle, ein Ticket-Panel mit seinen Kategorien,
 Level-Belohnungen, Wortlisten für den Spam-Schutz —, und der Bot legt es an. Die Datei lässt
 sich exportieren, weitergeben und auf einem fremden Server einspielen.
 
-> 📂 **Fertige Beispiele zum Abschreiben:** [`tools/plugin-beispiele/`](tools/plugin-beispiele/) — eine Datei hochladen, läuft. Jedes hat einen Datenpunkt-Teil und einen Hinweis, wie man ihn in der 🐞-Konsole prüft.
+> 📂 **Fertige Beispiele zum Abschreiben:** [`tools/plugin-beispiele/`](tools/plugin-beispiele/) — eine Datei hochladen, läuft. Jedes hat einen Datenpunkt-Teil und einen Hinweis, wie man ihn in der 🐞-Konsole prüft. Dazu gibt es ein lebendes [**Test-Plugin**](https://github.com/LucyWolf/phobos-test-plugin), das du direkt per Link einspielen kannst, um den ganzen Ablauf auszuprobieren.
 
 **Ein Plugin führt keinen Code aus.** Das ist Absicht und keine Einschränkung auf Zeit: Ein
 Python-Plugin liefe im selben Prozess wie der Bot und käme an den Bot-Token, an die ganze
