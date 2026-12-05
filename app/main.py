@@ -10670,6 +10670,11 @@ async def _plugins_fuer_server(guild_id, lang: str = "de") -> list:
             "id": zeile["id"], "kennung": zeile["kennung"], "name": zeile["name"],
             "version": zeile["version"], "autor": zeile["autor"],
             "beschreibung": zeile["beschreibung"],
+            # Die drei freiwilligen Hinweis-Texte aus dem Plugin selbst (info/warnung/debug) -
+            # der Reiter zeigt je ein Icon nur, wenn der Text da ist.
+            "info": paket.get("info", ""),
+            "warnung": paket.get("warnung", ""),
+            "debug": paket.get("debug", ""),
             "angelegt": angelegt,
             "einstellungen": paket.get("einstellungen", []),
             # Was das Plugin lesen moechte, und was dieser Server davon freigegeben hat.

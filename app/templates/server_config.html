@@ -3594,59 +3594,51 @@ document.addEventListener('click', function(e) {
 {% set _sel = request.query_params.get('p', '') %}
 {% set _ausgewaehlt = (plugins_liste | selectattr('id', 'equalto', _sel|int) | list) if _sel else [] %}
 
-{# Info- und Debug-Knopf oben, wie bei den anderen Funktionen. Info: ein Beispiel-Plugin zum
-   Abschreiben + Link zur vollen Vorlage. Debug: was das gewählte Plugin technisch tut. #}
+{# Info-/Warn-/Debug-Knopf oben - aber JEDER nur, wenn das gewählte Plugin den Text selbst
+   mitbringt (Felder info/warnung/debug im JSON). Nicht fest im Bot: ein Plugin erklärt sich
+   selbst. Kein Feld gesetzt → kein Icon. #}
+{% set _p = _ausgewaehlt[0] if _ausgewaehlt else None %}
+{% if _p and (_p.info or _p.warnung or _p.debug) %}
 <div style="position:relative;margin-bottom:1.1rem;">
-  <button type="button" onclick="togglePlugInfo()" title="{{ tr.plug_info_tt }}"
+  {% if _p.info %}
+  <button type="button" onclick="togglePlugBox('plug-info-box')" title="{{ tr.plug_info_tt }}"
     style="background:var(--accent-light);border:1px solid var(--accent);color:#a78bfa;border-radius:50%;width:18px;height:18px;font-size:0.65rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">ℹ</button>
-  <button type="button" class="untested-warn-trigger" onclick="toggleUntestedWarnBox(this)" data-warn-target="warn-plug-box" title="{{ tr.untested_warning_tooltip }}"
+  {% endif %}
+  {% if _p.warnung %}
+  <button type="button" onclick="togglePlugBox('plug-warn-box')" title="{{ tr.plug_warn_tt }}"
     style="background:rgba(245,158,11,0.15);border:1px solid #f59e0b;color:#f59e0b;border-radius:50%;width:18px;height:18px;font-size:0.65rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;margin-left:0.35rem;">⚠</button>
-  <button type="button" onclick="togglePlugDbg()" title="{{ tr.plug_dbg_tt }}"
+  {% endif %}
+  {% if _p.debug %}
+  <button type="button" onclick="togglePlugBox('plug-dbg-box')" title="{{ tr.plug_dbg_tt }}"
     style="background:rgba(245,158,11,0.15);border:1px solid #f59e0b;color:#f59e0b;border-radius:50%;width:18px;height:18px;font-size:0.65rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;margin-left:0.35rem;">🐞</button>
+  {% endif %}
 
+  {% if _p.info %}
   <div id="plug-info-box" style="display:none;position:absolute;z-index:50;left:0;top:100%;margin-top:0.4rem;
        background:var(--surface);border:1px solid var(--accent);border-radius:0.6rem;padding:0.85rem 1rem;
-       font-size:0.78rem;min-width:320px;max-width:540px;box-shadow:0 4px 16px rgba(0,0,0,0.4);">
+       font-size:0.8rem;min-width:300px;max-width:540px;box-shadow:0 4px 16px rgba(0,0,0,0.4);">
     <div style="font-weight:700;margin-bottom:0.4rem;color:#a78bfa;">{{ tr.plug_info_title }}</div>
-    <p class="hint" style="margin:0 0 0.6rem;">{{ tr.plug_info_lead }}</p>
-    <div style="font-size:0.72rem;font-weight:700;margin-bottom:0.25rem;">{{ tr.plug_info_example }}</div>
-    <pre style="margin:0 0 0.7rem;padding:0.6rem 0.7rem;background:#0b0b0f;border:1px solid var(--border);border-radius:0.5rem;overflow:auto;font-size:0.72rem;line-height:1.45;"><code>{% raw %}{ "phobos_plugin": "1.0",
-  "kennung": "my-plugin",
-  "name": "My Plugin",
-  "version": "1.0.0",
-  "einstellungen": [
-    { "name": "reply", "art": "text", "titel": "Reply", "standard": "It works!" }
-  ],
-  "inhalt": {
-    "befehle": [ { "trigger": "!test", "response": "{{reply}}" } ]
-  }
-}{% endraw %}</code></pre>
-    <div style="font-size:0.74rem;">{{ tr.plug_info_tpl }}<br>
-      <a href="https://github.com/LucyWolf/phobos-test-plugin" target="_blank" rel="noopener"
-         style="color:#a78bfa;word-break:break-all;">github.com/LucyWolf/phobos-test-plugin</a></div>
+    <div style="white-space:pre-wrap;line-height:1.55;">{{ _p.info }}</div>
   </div>
-
-  <div id="warn-plug-box" class="untested-warn-box" style="display:none;position:absolute;z-index:60;right:0;left:auto;top:100%;margin-top:0.4rem;background:var(--surface);border:1px solid #f59e0b;border-radius:0.6rem;padding:0.85rem 1rem;font-size:0.78rem;min-width:240px;max-width:360px;box-shadow:0 4px 16px rgba(0,0,0,0.4);">
-    <strong style="color:#f59e0b;">⚠️ {{ tr.untested_warning_title }}</strong>
-    <p style="margin:0.4rem 0 0;">{{ tr.untested_warning_tooltip }}</p>
+  {% endif %}
+  {% if _p.warnung %}
+  <div id="plug-warn-box" style="display:none;position:absolute;z-index:60;left:0;top:100%;margin-top:0.4rem;
+       background:var(--surface);border:1px solid #f59e0b;border-radius:0.6rem;padding:0.85rem 1rem;
+       font-size:0.8rem;min-width:280px;max-width:460px;box-shadow:0 4px 16px rgba(0,0,0,0.4);">
+    <strong style="color:#f59e0b;">⚠️ {{ tr.plug_warn_title }}</strong>
+    <div style="white-space:pre-wrap;margin-top:0.3rem;line-height:1.5;">{{ _p.warnung }}</div>
   </div>
-
+  {% endif %}
+  {% if _p.debug %}
   <div id="plug-dbg-box" style="display:none;position:absolute;z-index:50;left:0;top:100%;margin-top:0.4rem;
        background:var(--surface);border:1px solid #f59e0b;border-radius:0.6rem;padding:0.85rem 1rem;
-       font-size:0.76rem;min-width:320px;max-width:540px;box-shadow:0 4px 16px rgba(0,0,0,0.4);">
+       font-size:0.76rem;min-width:300px;max-width:540px;box-shadow:0 4px 16px rgba(0,0,0,0.4);">
     <div style="font-weight:700;margin-bottom:0.4rem;color:#f59e0b;">{{ tr.plug_dbg_title }}</div>
-    {% if _ausgewaehlt %}{% set p = _ausgewaehlt[0] %}
-    <pre style="margin:0;padding:0.6rem 0.7rem;background:#0b0b0f;border:1px solid var(--border);border-radius:0.5rem;overflow:auto;font-size:0.72rem;line-height:1.5;white-space:pre-wrap;"><code>id:        {{ p.kennung }} v{{ p.version }}
-active:    {{ 'yes' if p.aktiv else 'no' }}{% if p.veraltet %}  (outdated: {{ p.stand or '?' }} -> {{ p.version }}){% endif %}
-creates:   {% for t in p.teile %}{{ t.titel }}×{{ t.anzahl }}  {% else %}—{% endfor %}
-reads:     {% for d in p.daten %}{{ d.quelle }}  {% else %}—{% endfor %}
-settings:  {% for e in p.einstellungen %}{{ e.name }}={{ p.werte.get(e.name, e.standard) or '∅' }}  {% else %}—{% endfor %}{% if p.angelegt and p.angelegt.gruppen %}
-on server: {% for g in p.angelegt.gruppen %}{{ g.titel }}[{{ g.namen|join(', ') }}]  {% endfor %}{% if p.angelegt.fehlend %}⚠ {{ p.angelegt.fehlend }} missing{% endif %}{% endif %}</code></pre>
-    {% else %}
-    <p class="hint" style="margin:0;">{{ tr.plug_dbg_hint }}</p>
-    {% endif %}
+    <div style="white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:0.74rem;line-height:1.5;">{{ _p.debug }}</div>
   </div>
+  {% endif %}
 </div>
+{% endif %}
 
 {% if not _ausgewaehlt %}
   <div class="card"><p class="hint" style="margin:0;">{{ tr.plug_pick_hint }}</p></div>
@@ -4891,12 +4883,8 @@ function toggleVrcInfo() {
   const box = document.getElementById('vrc-info-box');
   if (box) box.style.display = box.style.display === 'none' ? '' : 'none';
 }
-function togglePlugInfo() {
-  const box = document.getElementById('plug-info-box');
-  if (box) box.style.display = box.style.display === 'none' ? '' : 'none';
-}
-function togglePlugDbg() {
-  const box = document.getElementById('plug-dbg-box');
+function togglePlugBox(id) {
+  const box = document.getElementById(id);
   if (box) box.style.display = box.style.display === 'none' ? '' : 'none';
 }
 // Debug-Konsole „VRC-Link debug console": zentriertes Fenster mit drei festen Befehlen

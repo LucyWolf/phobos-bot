@@ -563,6 +563,13 @@ def lese_paket(roh: bytes | str) -> dict:
         "version": _text(data.get("version"), 30).strip() or "1.0.0",
         "autor": _text(data.get("autor"), 100).strip(),
         "beschreibung": _text(data.get("beschreibung"), 2000).strip(),
+        # Drei freiwillige Texte, die der Bot am Plugin-Reiter als aufklappbare Hinweise zeigt -
+        # und nur dann, wenn DAS PLUGIN sie setzt (nicht fest im Bot). "info" erklaert/zeigt ein
+        # Beispiel, "warnung" weist auf etwas hin, "debug" sammelt technische Hinweise zum
+        # Pruefen. Reiner Text, gekuerzt; fehlen sie, erscheint das jeweilige Icon gar nicht.
+        "info": _text(data.get("info"), 4000).strip(),
+        "warnung": _text(data.get("warnung"), 2000).strip(),
+        "debug": _text(data.get("debug"), 4000).strip(),
         # Wo die jeweils neueste Fassung liegt, und wo Menschen nachlesen koennen. Beides
         # freiwillig; ohne "quelle" gibt es fuer dieses Plugin nur den Weg ueber eine Datei.
         "quelle": pruefe_quelle(_text(data.get("quelle"), 500), aufloesen=False),
@@ -859,6 +866,9 @@ def paket_als_datei(paket: dict) -> dict:
         "version": paket.get("version", ""),
         "autor": paket.get("autor", ""),
         "beschreibung": paket.get("beschreibung", ""),
+        "info": paket.get("info", ""),
+        "warnung": paket.get("warnung", ""),
+        "debug": paket.get("debug", ""),
         "quelle": paket.get("quelle", ""),
         "homepage": paket.get("homepage", ""),
         "einstellungen": paket.get("einstellungen", []),

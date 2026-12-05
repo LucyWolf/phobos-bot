@@ -14,6 +14,16 @@ Was davor war, steht in der Commit-Geschichte: `git log --oneline` oder auf GitH
 
 ---
 
+## 1.19.66 — `beta` — 05.12.2026
+
+**Plugin-Hinweise kommen aus dem Plugin, nicht aus dem Bot (Korrektur zu 1.19.65)**
+Die drei Knöpfe am Plugin-Reiter (ℹ Info, ⚠ Warnung, 🐞 Debug) standen in 1.19.65 noch mit
+festem Text im Bot und erschienen bei jedem Plugin. Richtig ist: Jeder Knopf gehört dem
+Plugin. Ein Plugin bringt in seiner JSON drei freiwillige Textfelder mit — `info`, `warnung`,
+`debug` — und der Bot zeigt das jeweilige Icon **nur dann**, mit genau diesem Text. Kein Feld
+gesetzt → kein Icon. So erklärt sich ein Plugin selbst, statt dass der Bot für alle dasselbe
+zeigt. Die Felder überleben Export/Import; fehlt oder leert eins, wirft das kein Plugin um.
+
 ## 1.19.65 — `beta` — 05.12.2026
 
 **Plugin-Reiter: Info-, Warn- und Debug-Knopf oben, wie bei den anderen Funktionen**
