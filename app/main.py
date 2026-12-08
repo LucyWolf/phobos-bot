@@ -159,6 +159,7 @@ from database import (
     DB_PATH, init_db, get_config, set_config,
     get_guild_config, set_guild_config, get_all_guild_config,
     db_rows, db_one, db_exec, db_exec_rowcount, db_insert, log_mod_action,
+    set_guild_name, guild_names_list,
     role_rule_actions, normalize_reaction_emoji, parse_command_triggers,
     DEFAULT_BIRTHDAY_TRIGGERS, DEFAULT_BIRTHDAY_DELETE_WORDS,
     DEFAULT_BIRTHDAY_REPLY_SAVED, DEFAULT_BIRTHDAY_REPLY_DELETED,
@@ -585,6 +586,12 @@ async def _run_single_bot(token_id: int, token: str):
             await _globale_leeren()
             for guild in list(instance.guilds):
                 await _sync_guild(guild)
+                # Servernamen dauerhaft merken (siehe database.set_guild_name) - rein additiv,
+                # ein Fehler hier darf den Start nie aufhalten.
+                try:
+                    await set_guild_name(guild.id, guild.name, guild.member_count or 0, token_id)
+                except Exception:
+                    pass
             BOT_FEHLER.pop(token_id, None)
             print(f"Phobos v{VERSION} online als {instance.user} [ID {token_id}]")
 
@@ -594,6 +601,10 @@ async def _run_single_bot(token_id: int, token: str):
             run by then, so without this its members would wait out Discord's global
             propagation before any command of this bot worked for them."""
             await _sync_guild(guild)
+            try:
+                await set_guild_name(guild.id, guild.name, guild.member_count or 0, token_id)
+            except Exception:
+                pass
 
         bot._bots[token_id] = instance
         login_failed = False

@@ -1507,7 +1507,52 @@ async def init_db():
             await db.execute("UPDATE ticket_panels SET ticket_message=description")
         except Exception:
             pass
+        # Die Namen der Server, in denen der Bot ist, dauerhaft ablegen. Discord liefert sie
+        # nur zur Laufzeit (discord.py haelt sie im Speicher, das Dashboard zeigt sie von dort) -
+        # auf der Platte stand bisher nur die guild_id. Damit der Hoster nachlesen kann, WAS auf
+        # einer Instanz laeuft, ohne das laufende Dashboard oder einen Token zu brauchen, merkt
+        # der Bot hier Name und Mitgliederzahl mit. Nur oeffentliche Angaben (jeder im Server
+        # sieht sie ohnehin), nichts Personenbezogenes. Gefuettert aus on_ready/on_guild_join.
+        try:
+            await db.execute("""
+                CREATE TABLE IF NOT EXISTS guild_names (
+                    guild_id      TEXT PRIMARY KEY,
+                    name          TEXT NOT NULL DEFAULT '',
+                    member_count  INTEGER NOT NULL DEFAULT 0,
+                    token_id      INTEGER NOT NULL DEFAULT 0,
+                    updated_at    TEXT NOT NULL DEFAULT ''
+                )
+            """)
+        except Exception:
+            pass
         await db.commit()
+
+
+async def set_guild_name(guild_id, name: str, member_count: int = 0, token_id: int = 0):
+    """Merkt sich den (oeffentlichen) Namen eines Servers, in dem der Bot ist, in guild_names -
+    damit der Hoster nachlesen kann, was auf einer Instanz laeuft, ohne Dashboard oder Token.
+    Fehler werden geschluckt: dieser Komfort darf den Bot nie aufhalten."""
+    try:
+        import datetime as _dt
+        async with aiosqlite.connect(DB_PATH) as db:
+            await db.execute(
+                """INSERT OR REPLACE INTO guild_names
+                       (guild_id, name, member_count, token_id, updated_at)
+                   VALUES (?,?,?,?,?)""",
+                (str(guild_id), name or "", int(member_count or 0), int(token_id or 0),
+                 _dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
+            )
+            await db.commit()
+    except Exception:
+        pass
+
+
+async def guild_names_list():
+    """Alle gemerkten Server (Name, Mitgliederzahl, zuletzt gesehen), neueste zuerst."""
+    return await db_rows(
+        "SELECT guild_id, name, member_count, token_id, updated_at "
+        "FROM guild_names ORDER BY updated_at DESC, name ASC"
+    )
 
 
 # Upper bound on how many words may trigger one configurable prefix command. Far above any

@@ -14,6 +14,20 @@ Was davor war, steht in der Commit-Geschichte: `git log --oneline` oder auf GitH
 
 ---
 
+## 1.19.68 — `beta` — 08.12.2026
+
+**Der Bot merkt sich die Namen der Server, in denen er ist**
+Discord liefert Servernamen nur zur Laufzeit — auf der Platte stand bisher nur die `guild_id`,
+der Name lebte allein im Speicher des laufenden Bots (das Dashboard zeigt ihn von dort, deshalb
+war er dort sichtbar, in der Datenbank aber nicht). Jetzt legt der Bot **Name + Mitgliederzahl +
+Zeitpunkt** in einer neuen Tabelle `guild_names` ab: beim Start für alle Server, beim Beitritt zu
+einem neuen, bei Umbenennung überschrieben (kein Duplikat). So kann der Betreiber nachlesen, was
+auf einer Instanz läuft, **ohne** das laufende Dashboard oder einen Token zu brauchen.
+
+Nur öffentliche Angaben (jeder im Server sieht Name und Mitgliederzahl ohnehin), nichts
+Personenbezogenes — bleibt datensparsam. Rein additiv: Ein Fehler beim Merken hält den Bot nie
+auf, der Betrieb läuft unverändert weiter.
+
 ## 1.19.67 — `beta` — 08.12.2026
 
 **Keine fest angenommene Benutzernummer 1000 mehr — der Bot folgt dem Besitzer der Installation**
