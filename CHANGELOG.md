@@ -14,6 +14,27 @@ Was davor war, steht in der Commit-Geschichte: `git log --oneline` oder auf GitH
 
 ---
 
+## 1.19.67 — `beta` — 08.12.2026
+
+**Keine fest angenommene Benutzernummer 1000 mehr — der Bot folgt dem Besitzer der Installation**
+Bisher nahm das Startskript 1000 als Standard an, als welche Nummer der Bot läuft. Das war nie
+sauber: Nicht jeder Benutzer auf jedem Wirt ist 1000, und eine fest ins Image gegossene Nummer
+ist eine Vermutung, keine Tatsache. Jetzt erkennt `entrypoint.sh` die Nummer selbst, der Reihe nach:
+- **PUID/PGID gesetzt** → hat immer Vorrang, unverändert.
+- **sonst der Besitzer des eingehängten Installationsordners** (`/repo`, sonst `/app/data`) — also
+  der Benutzer, der `docker compose up` ausgeführt hat, und der Einzige, dessen Dateien der Bot
+  schreiben können muss.
+- **lässt sich nichts erkennen** → 1000 nur noch als letzter Notnagel.
+
+Root (0) wird bei der Erkennung übersprungen: Als root läuft der Bot nicht freiwillig, und der
+Rechteabwurf bleibt eine Einbahnstraße — von root herab auf den Benutzer, nie zurück
+(`no-new-privileges`). Root auf dem Wirt kommt an die Dateien ohnehin immer heran; dieser Zugang
+geht nie verloren, egal welche Nummer herauskommt. Die `1000` im Dockerfile ist jetzt nur noch
+ein Platzhalter, damit das Konto überhaupt eine Nummer hat — zur Laufzeit wird es auf die erkannte
+Nummer gebogen. Für bestehende Installationen, deren Ordner dem normalen Benutzer gehören (so wie
+vorgesehen), ändert sich nichts: Die Erkennung landet auf genau der Nummer, die bisher schon
+benutzt wurde. Richtig wird es für alle, deren Benutzer nicht 1000 ist.
+
 ## 1.19.66 — `beta` — 05.12.2026
 
 **Plugin-Hinweise kommen aus dem Plugin, nicht aus dem Bot (Korrektur zu 1.19.65)**

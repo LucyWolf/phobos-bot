@@ -31,12 +31,42 @@
 # Durch "exec" bleibt Python PID 1 - das Aufraeumen verwaister git-Kindprozesse in
 # main.py (_reap_stray_zombies) haengt daran und wuerde sonst ins Leere laufen.
 
-PUID="${PUID:-1000}"
-PGID="${PGID:-1000}"
-
 sag() {
     echo "[start] $*"
 }
+
+# ── Als welche Nummer laeuft der Bot? ─────────────────────────────────────────
+# Frueher stand hier schlicht "${PUID:-1000}" - die 1000 war die fest angenommene
+# Nummer. Das ist nicht sauber: nicht jeder Wirt-Benutzer ist 1000. Jetzt gilt der
+# Reihe nach:
+#   1. Ausdruecklich gesetztes PUID/PGID hat immer Vorrang.
+#   2. Sonst folgt der Bot dem Besitzer des eingehaengten Installationsordners - das
+#      ist der Benutzer, der "docker compose up" ausgefuehrt hat, und der Einzige,
+#      dessen Dateien der Bot schreiben koennen muss. Keine feste 1000-Annahme mehr.
+#   3. Laesst sich gar nichts erkennen, bleibt 1000 als letzter Notnagel.
+# Root (0) wird bei der Erkennung uebersprungen - als root laeuft der Bot nicht
+# freiwillig, und der Rechteabwurf ist eine Einbahnstrasse: von root herab auf den
+# Benutzer, nie zurueck (no-new-privileges). Root auf dem WIRT kommt an die Dateien
+# dagegen immer heran; dieser Zugang geht nie verloren, egal welche Nummer herauskommt.
+_besitzer() {
+    for _d in /repo /app/data /app; do
+        [ -e "$_d" ] || continue
+        _n=$(stat -c "$1" "$_d" 2>/dev/null) || continue
+        case "$_n" in ''|*[!0-9]*) continue ;; esac
+        if [ "$_n" -ne 0 ]; then
+            echo "$_n"
+            return 0
+        fi
+    done
+    return 1
+}
+
+if [ -z "$PUID" ]; then
+    PUID="$(_besitzer '%u')" || PUID=1000
+fi
+if [ -z "$PGID" ]; then
+    PGID="$(_besitzer '%g')" || PGID=1000
+fi
 
 starte_als_root() {
     cd /app || exit 1

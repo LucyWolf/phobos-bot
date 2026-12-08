@@ -28,9 +28,11 @@ RUN apt-get update \
 #    und gilt damit nur fuer root. Seit der Bot als eigener Benutzer laeuft, wuerde git im
 #    eingehaengten /repo sonst "dubious ownership" melden - das Update ueber das Dashboard
 #    waere tot, ohne dass man dem Fehlertext ansaehe, woran es liegt.
-# 2. Der Benutzer selbst. 1000, weil das auf den allermeisten Wirten der erste echte
-#    Benutzer ist und die eingehaengten Ordner damit ohne Umrechnen passen; abweichende
-#    Nummern gehen zur Laufzeit ueber PUID/PGID (siehe entrypoint.sh).
+# 2. Der Benutzer selbst. Die 1000 hier ist nur ein Platzhalter, damit das Konto
+#    ueberhaupt eine Nummer hat - welche Nummer der Bot zur Laufzeit WIRKLICH annimmt,
+#    entscheidet entrypoint.sh: entweder ausdruecklich gesetztes PUID/PGID, oder der
+#    Besitzer des eingehaengten Installationsordners. Eine feste 1000-Annahme gibt es
+#    nicht mehr - das Konto wird zur Laufzeit per usermod auf die erkannte Nummer gebogen.
 RUN git config --system --add safe.directory /repo \
     && git config --system --add safe.directory /app \
     && useradd --uid 1000 --user-group --create-home --home-dir /home/phobos \
