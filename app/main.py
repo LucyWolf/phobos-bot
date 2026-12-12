@@ -8535,7 +8535,20 @@ async def vrc_public_open(request: Request, token: str, lang: str = ""):
     """
     lang = _vrc_public_lang(request, lang)
     row = await _vrc_token_row(token)
-    if row:
+    # Automatische Vorab-Abrufe (Discords Link-/Sicherheitspruefung, Vorschau-Crawler, Viren-
+    # und Firmen-Scanner) laden die Adresse, BEVOR der Mensch sie anklickt. Wuerde so ein Abruf
+    # den Einmal-Schluessel tauschen, saehe die Person beim echten Klick nur noch "abgelaufen" -
+    # genau das von aussen gemeldete Problem. Solche Abrufe bekommen die Seite, aber der
+    # Schluessel bleibt stehen, bis ein echter Browser ihn benutzt. Erkennung ueber den
+    # User-Agent: echte Browser schicken immer einen, die Crawler nennen sich fast alle, und ein
+    # fehlender User-Agent zaehlt als Maschine.
+    ua = (request.headers.get("user-agent") or "").lower()
+    ist_vorab_abruf = (not ua) or any(z in ua for z in (
+        "bot", "crawl", "spider", "preview", "scan", "monitor", "fetch",
+        "discord", "slack", "telegram", "whatsapp", "facebookexternalhit",
+        "twitter", "embed", "python-requests", "curl", "wget", "headless",
+        "http-client", "go-http", "okhttp", "java/", "libwww"))
+    if row and not ist_vorab_abruf:
         frisch = secrets.token_urlsafe(32)
         try:
             # Ueber den Rueckgabewert und nicht blind: zwei Anfragen mit DEMSELBEN alten

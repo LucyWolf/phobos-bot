@@ -14,6 +14,18 @@ Was davor war, steht in der Commit-Geschichte: `git log --oneline` oder auf GitH
 
 ---
 
+## 1.19.69 — `beta` — 12.12.2026
+
+**VRC-Link: automatische Vorab-Abrufe verbrauchen den Einmal-Link nicht mehr**
+Der persönliche VRC-Link `/vrc/<token>` wird beim ersten Öffnen verbraucht (Einmal-Link seit
+v1.19.46). Von außen gemeldet: Nutzer sahen beim Klick sofort „This link has expired". Ursache:
+Eine **Maschine** — Discords Link-/Sicherheitsprüfung, ein Vorschau-Crawler oder ein
+Viren-/Firmen-Scanner — ruft die Adresse ab, **bevor** der Mensch klickt, und verbraucht dabei
+den Schlüssel. Jetzt erkennt der Bot solche automatischen Abrufe am User-Agent (Crawler nennen
+sich fast alle, ein fehlender zählt als Maschine) und lässt den Schlüssel dabei **stehen** —
+verbraucht wird er erst, wenn ein echter Browser ihn benutzt. Für echte Nutzer ändert sich
+nichts, und der Einmal-Schutz gegen weitergeleitete oder geloggte Adressen bleibt bestehen.
+
 ## 1.19.68 — `beta` — 08.12.2026
 
 **Der Bot merkt sich die Namen der Server, in denen er ist**
